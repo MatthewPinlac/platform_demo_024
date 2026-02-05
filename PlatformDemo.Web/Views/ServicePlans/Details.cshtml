@@ -1,0 +1,196 @@
+@model PlatformDemo.Data.Models.ServicePlan
+
+@{
+    ViewData["Title"] = "Service Plan Details";
+}
+
+<div class="container mt-4">
+    <div class="row mb-3">
+        <div class="col">
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h2 class="mb-0">
+                <i class="bi bi-file-earmark-text"></i> @Model.PlanName
+            </h2>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Plan Information</h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">Plan ID:</th>
+                            <td>@Model.ServicePlanId</td>
+                        </tr>
+                        <tr>
+                            <th>Plan Name:</th>
+                            <td><strong>@Model.PlanName</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Plan Type:</th>
+                            <td><span class="badge bg-secondary">@(Model.PlanType ?? "N/A")</span></td>
+                        </tr>
+                        <tr>
+                            <th>Purchase Date:</th>
+                            <td>@Model.DateOfPurchase.ToString("MMMM dd, yyyy")</td>
+                        </tr>
+                        <tr>
+                            <th>Status:</th>
+                            <td>
+                                @if (Model.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactive</span>
+                                }
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <h5>Statistics</h5>
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">Total Timesheets:</th>
+                            <td><span class="badge bg-primary fs-5">@Model.Timesheets.Count</span></td>
+                        </tr>
+                        <tr>
+                            <th>Total Hours Worked:</th>
+                            <td>
+                                <strong>@Model.Timesheets.Sum(t => (t.DateTimeEnd - t.DateTimeStart).TotalHours).ToString("F2") hours</strong>
+                            </td>
+                        </tr>
+                        @if (Model.Timesheets.Any())
+                        {
+                            <tr>
+                                <th>Average Hours/Timesheet:</th>
+                                <td>
+                                    @Model.Timesheets.Average(t => (t.DateTimeEnd - t.DateTimeStart).TotalHours).ToString("F2") hours
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>First Timesheet:</th>
+                                <td>@Model.Timesheets.Min(t => t.DateTimeStart).ToString("MMM dd, yyyy")</td>
+                            </tr>
+                            <tr>
+                                <th>Last Timesheet:</th>
+                                <td>@Model.Timesheets.Max(t => t.DateTimeEnd).ToString("MMM dd, yyyy")</td>
+                            </tr>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timesheets Section -->
+    <div class="card shadow mt-4">
+        <div class="card-header bg-info text-white">
+            <h3 class="mb-0">
+                <i class="bi bi-clock-history"></i> Timesheets (@Model.Timesheets.Count)
+            </h3>
+        </div>
+        <div class="card-body">
+            @if (Model.Timesheets.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Duration</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var timesheet in Model.Timesheets.OrderByDescending(t => t.DateTimeStart))
+                            {
+                                var duration = timesheet.DateTimeEnd - timesheet.DateTimeStart;
+                                <tr>
+                                    <td>@timesheet.TimesheetId</td>
+                                    <td>
+                                        <strong>@timesheet.DateTimeStart.ToString("MMM dd, yyyy")</strong>
+                                        <br />
+                                        <small class="text-muted">@timesheet.DateTimeStart.ToString("hh:mm tt")</small>
+                                    </td>
+                                    <td>
+                                        <strong>@timesheet.DateTimeEnd.ToString("MMM dd, yyyy")</strong>
+                                        <br />
+                                        <small class="text-muted">@timesheet.DateTimeEnd.ToString("hh:mm tt")</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">
+                                            @duration.TotalHours.ToString("F2") hrs
+                                        </span>
+                                    </td>
+                                    <td>@timesheet.Description</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    This service plan has no timesheets yet.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Timeline Visualization (if timesheets exist) -->
+    @if (Model.Timesheets.Any())
+    {
+        <div class="card shadow mt-4">
+            <div class="card-header bg-secondary text-white">
+                <h3 class="mb-0">
+                    <i class="bi bi-calendar3"></i> Timeline
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    @foreach (var timesheet in Model.Timesheets.OrderByDescending(t => t.DateTimeStart).Take(10))
+                    {
+                        <div class="timeline-item mb-3">
+                            <div class="d-flex">
+                                <div class="flex-shrink-0">
+                                    <div class="bg-primary text-white rounded-circle p-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                                        <i class="bi bi-clock"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1 ms-3">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h6 class="card-title">
+                                                @timesheet.DateTimeStart.ToString("MMMM dd, yyyy")
+                                                <span class="badge bg-success float-end">
+                                                    @((timesheet.DateTimeEnd - timesheet.DateTimeStart).TotalHours.ToString("F1")) hrs
+                                                </span>
+                                            </h6>
+                                            <p class="card-text text-muted small mb-1">
+                                                @timesheet.DateTimeStart.ToString("hh:mm tt") - @timesheet.DateTimeEnd.ToString("hh:mm tt")
+                                            </p>
+                                            <p class="card-text">@timesheet.Description</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
